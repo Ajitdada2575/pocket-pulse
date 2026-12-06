@@ -20,7 +20,7 @@ export async function narrate(events, team, hinglish) {
     });
     const maxTokens = Math.min(8192,256+100*events.length);
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.1-flash-lite';
     const url = geminiKey
       ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
       : 'https://api.anthropic.com/v1/messages';
@@ -30,7 +30,7 @@ export async function narrate(events, team, hinglish) {
     const body = geminiKey ? {
       systemInstruction:{parts:[{text:system}]},
       contents:[{role:'user',parts:[{text:content}]}],
-      generationConfig:{responseMimeType:'application/json',maxOutputTokens:maxTokens,thinkingConfig:{thinkingBudget:0}}
+      generationConfig:{responseMimeType:'application/json',maxOutputTokens:maxTokens,thinkingConfig:{thinkingLevel:'minimal'}}
     } : {
       model:process.env.AI_MODEL || 'claude-sonnet-5-5',max_tokens:maxTokens,system,
       messages:[{role:'user',content}]
