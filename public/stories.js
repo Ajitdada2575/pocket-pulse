@@ -9,14 +9,14 @@ export function add(parent, tag, text, className) {
 }
 
 export function ballLabel(event) {
-  return `${event.over}.${event.ball}${event.extras ? ' wd' : ''}`;
+  return `${event.over}.${event.ball}${event.extrasType === 'wides' ? ' wd' : event.extrasType === 'noballs' ? ' nb' : ''}`;
 }
 
 export function matchState(event, teams, finished) {
   if (!event) return 'First ball pending';
   if (finished) {
     if (event.score >= event.target) return `${teams.find(team => team.id === event.team).short} win by ${10-event.wickets} wickets`;
-    return event.score === event.target-1 ? 'Match tied' : `${teams[0].short} win by ${event.target-1-event.score} runs`;
+    return event.score === event.target-1 ? 'Match tied' : `${teams.find(team => team.id !== event.team).short} win by ${event.target-1-event.score} runs`;
   }
   if (event.target === null) return event.legalBalls === 120 ? 'Innings break' : 'First innings';
   return `Need ${event.target-event.score} off ${120-event.legalBalls} • RRR ${event.requiredRate?.toFixed(2) ?? '—'}`;
@@ -25,7 +25,7 @@ export function matchState(event, teams, finished) {
 export function renderBalls(parent, events) {
   parent.replaceChildren();
   for (const event of events.slice(-6)) {
-    const symbol = event.wicket ? 'W' : event.extras ? 'Wd' : event.runs === 0 ? '•' : String(event.runs);
+    const symbol = event.wicket ? 'W' : event.extrasType === 'wides' ? 'Wd' : event.extrasType === 'noballs' ? 'Nb' : event.extrasType === 'legbyes' ? 'Lb' : event.runs === 0 ? '•' : String(event.runs);
     const node = add(parent,'span',symbol,'ball'+(event.wicket || event.runs >= 4 ? ' hot' : ''));
     node.setAttribute('aria-label',event.text);
   }
@@ -52,7 +52,7 @@ export function createStories({teams, onJoin, onClose}) {
     $('progress').replaceChildren();
     const card = cards[position];
     if ($('story-count').hidden) $('story-count').hidden = false;
-    $('story-count').textContent = `${position+1} / ${cards.length+1} • CATCH-UP`;
+    $('story-count').textContent = `${position+1} / ${cards.length+1} · MATCH ${snapshot.matchNumber}`;
     for (let index=0;index<=cards.length;index++) {
       add($('progress'),'i',undefined,index < position ? 'done' : index === position ? 'current' : '');
     }

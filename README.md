@@ -18,16 +18,20 @@ On Windows Command Prompt use `copy .env.example .env`. Create a key in [Google 
 ## Demo
 
 1. Pick a team and intensity, then press **Start match** to enable vibrations in browsers that support them.
-2. For a short demo, choose **Try the final over** on setup. The chase opens with eight needed from six balls and the previous two overs ready to recap. Use the one-tap **60×** control to accelerate playback. Open **Haptic legend** to preview every pattern.
+2. For a short demo, choose **Try the final over** on setup. The chase opens with 15 needed from six balls in Match 54 and the previous two overs ready to recap. Use the one-tap **60×** control to accelerate playback. Open **Haptic legend** to preview every pattern.
 3. Tap **I’m back** and select a time budget. Use the card edges, arrow buttons, swipe up, or optional auto-advance to read. **Join live** marks the recap range as seen. Open any feed entry to jump directly to that delivery.
 4. To replay after the finish, open **Match settings** and choose **Replay match**.
+
+## Match data
+
+Choose **Match 54** for RCB’s final-ball chase in Raipur or **Match 20** for the MI vs RCB game at Wankhede featuring Virat Kohli, Hardik Pandya, and Jasprit Bumrah. See [data attribution and scorecards](data/SOURCES.md). To regenerate both app datasets from the bundled sources, run `python3 scripts/import-ipl.py`.
 
 ## Configuration
 
 | Environment variable | Behavior |
 |---|---|
 | `GEMINI_API_KEY` | Server-only Google AI Studio key. Gemini takes precedence when configured. |
-| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash-lite`. |
+| `GEMINI_MODEL` | Defaults to `gemini-3.1-flash-lite`. |
 | `ANTHROPIC_API_KEY` | Optional server-only Claude key used when no Gemini key is configured. Without either key, the app uses offline narration. |
 | `AI_MODEL` | Defaults to `claude-sonnet-5-5`. Try `claude-haiku-5-5` for a cheaper, faster model. |
 | `PORT` | Defaults to 3000. The server binds to 0.0.0.0. |
@@ -43,14 +47,14 @@ If you create a web service manually, set runtime **Node**, build command `npm i
 
 ## How it works
 
-- The replay uses 240 legal deliveries and four wides across two fictional innings. Server scoring uses match phase, scoring events, wickets in hand and chase pressure. A late single can feel important even when the same delivery early in the innings is ignored.
+- The replay uses 240 legal deliveries per match, plus recorded wides and no-balls. Server scoring uses match phase, scoring events, wickets in hand and chase pressure. A late single can feel important even when the same delivery early in the innings is ignored.
 - Catch-up selects up to three moments per minute, sorted by match order after selection. The recap API takes a start index **exclusive** and end index **inclusive**, where −1 represents before the first ball. It asks the configured model for one batch and validates its JSON, indexes, and word counts before using the text. An eight-second timeout, missing key, provider error, or malformed response triggers local templates. Requests are rate-limited to 20 catch-ups per minute per IP and recent matching requests share a bounded, in-memory cache.
 - Native vibration uses the browser Vibration API. The simulator uses a ring, waveform, and highlight so the experience is visible on desktop and iOS. Dismissing or leaving three buzzes unacknowledged raises the threshold. At accelerated speeds, the feed keeps updating while an active vibration pattern finishes.
 - The PWA caches the app shell and match data after its first successful visit. Offline catch-up uses the same moment selection and templates as the server. After static asset changes, increment the service-worker cache version before deployment.
 
 ## Limitations
 
-- This is a simulated match. Replay pauses while reading a recap and resumes when you return. Records and engagement state last for the current page session.
+- These are historical IPL 2026 replays sourced from Cricsheet. Replay pauses while reading a recap and resumes when you return. Records and engagement state last for the current page session.
 - Web vibration and timers may be suppressed when the page is backgrounded, the device is locked, vibration settings are off, or the browser declines the request. Keep the page active for the best experience. Installed PWA support depends on the browser.
 - Large narration batches can exceed the eight-second provider deadline and use offline narration. Cached AI output is held only in server memory.
 
@@ -60,4 +64,4 @@ Sports fans often have to look away during a match. A glance at the score tells 
 
 I built Pocket Pulse to connect those two moments. While fans are busy, Feel Mode uses distinct haptic patterns for boundaries, wickets and milestones. The significance score uses chase pressure, so a routine single stays quiet and a late single can earn a buzz. Three ignored or dismissed pulses make the app buzz less. When fans return, they pick a time budget and get a short stack of missed moments, then rejoin the match. An on-screen simulator lets anyone try the experience.
 
-I used ChatGPT Codex to help build the prototype and Google Gemini 2.5 Flash-Lite to write personalized narration for the selected deliveries in one batch. The app labels template-based narration when the model is unavailable. The match is a fictional ball-by-ball replay.
+I used ChatGPT Codex to help build the prototype and Google Gemini 3.1 Flash-Lite to write personalized narration for the selected deliveries in one batch. The app labels template-based narration when the model is unavailable. The app replays real IPL 2026 ball-by-ball data from Cricsheet.

@@ -1,6 +1,6 @@
-const VERSION = 'pocket-pulse-v2';
+const VERSION = 'pocket-pulse-ipl-v3';
 const ASSETS = ['/', '/styles.css','/app.js','/haptics.js','/stories.js','/player.js',
-  '/narration-fallback.js','/fonts/barlow-700.woff2','/fonts/barlow-800.woff2','/manifest.json','/icons/pulse.svg','/icons/pulse-192.png','/icons/pulse-512.png','/data/match.json'];
+  '/narration-fallback.js','/fonts/barlow-700.woff2','/fonts/barlow-800.woff2','/manifest.json','/icons/pulse.svg','/icons/pulse-192.png','/icons/pulse-512.png','/data/match.json','/data/match-20.json'];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
 });
@@ -17,6 +17,6 @@ self.addEventListener('fetch',event => {
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).catch(() => caches.match('/')));
   } else if (ASSETS.includes(url.pathname)) {
-    event.respondWith(caches.match(url.pathname).then(cached => cached || fetch(event.request)));
+    event.respondWith(fetch(event.request).catch(() => caches.match(url.pathname)));
   }
 });

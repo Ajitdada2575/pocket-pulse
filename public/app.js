@@ -8,7 +8,8 @@ const phone = $('phone');
 const form = $('setup-form');
 const thresholds = {chill:80,normal:55,obsessed:30};
 const haptics = createHaptics(phone,$('ring'),$('wave-path'),$('support'));
-let match, player, stories, team, intensity, hinglish;
+const matches = new Map();
+let match, player, playerMatchId, stories, team, intensity, hinglish;
 let checkpoint = -1, strikes = 0, boost = 0, pending = null, finished = false;
 let resumeAfterStories = false, resumeAfterBudget = false, requestId = 0, speed = 5;
 
@@ -36,7 +37,7 @@ function markBuzz(acknowledged) {
 }
 
 function renderScore(event) {
-  const batting = match.teams.find(entry => entry.id === event?.team) ?? match.teams[0];
+  const batting = match.teams.find(entry => entry.id === event?.team) ?? match.teams.find(entry => entry.id === match.events[0].team);
   $('score-team').textContent = `${batting.name} · Innings ${event?.innings ?? 1}`;
   $('score').textContent = event ? `${event.score}/${event.wickets}` : '0/0';
   const balls = event?.legalBalls ?? 0;
@@ -60,7 +61,7 @@ function onBall(event, last) {
   finished = last;
   renderScore(event);
   const notableSingle = event.runs === 1 && event.over === 19 && event.significance >= 65;
-  const eligible = event.wicket || event.milestone || event.runs >= 4 || notableSingle;
+  const eligible = event.wicket || event.milestone || event.runs >= 4 || notableSingle || last;
   const canInterrupt = last || !pending || performance.now() >= pending.until;
   const visible = !$('stories').open && !$('legend').open && !$('budget').open;
   let buzz = false;
@@ -96,12 +97,12 @@ async function openCatchup(minutes, directIndex) {
   $('budget').close();
   player.pause();
   stories.loading();
-  const state = {index,direct,event:match.events[index],finished,lastSix:recent(index)};
+  const state = {index,direct,matchNumber:match.number,event:match.events[index],finished,lastSix:recent(index)};
   let result;
   try {
     const response = await fetch('/api/catchup',{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9200),
-      body:JSON.stringify({fromBallIndex:from,toBallIndex:to,minutes,favoriteTeam:team,hinglish,direct})
+      body:JSON.stringify({fromBallIndex:from,toBallIndex:to,minutes,favoriteTeam:team,hinglish,direct,matchId:match.id})
     });
     if (!response.ok) throw new Error('Recap unavailable');
     result = await response.json();
@@ -117,9 +118,15 @@ async function load() {
   $('retry').hidden = true;
   $('load-status').textContent = 'Loading match…';
   try {
-    const response = await fetch('/data/match.json',{signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error('Match unavailable');
-    match = await response.json();
+    const loaded = await Promise.all(['/data/match.json','/data/match-20.json'].map(async path => {
+      const response = await fetch(path,{signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error('Match unavailable');
+      return response.json();
+    }));
+    loaded.forEach(entry => matches.set(entry.id,entry));
+    match = matches.get($('match-pick').value);
+    showMatchMeta(match);
+    $('match-pick').disabled = false;
     match.teams.forEach((entry,index) => {
       const label = add($('teams'),'label');
       const input = add(label,'input');
@@ -141,6 +148,18 @@ async function load() {
   }
 }
 
+function showMatchMeta(selection) {
+  const label = 'IPL 2026 · MATCH '+selection.number;
+  $('hero-match').textContent = $('feel-match').textContent = label;
+  const date = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(selection.date));
+  $('match-meta').textContent = date+' · '+selection.venue;
+}
+$('match-pick').onchange = event => {
+  const selection = matches.get(event.target.value);
+  showMatchMeta(selection);
+  $('start').firstChild.textContent = selection.id === playerMatchId && !finished ? 'Resume match ' : 'Start match ';
+};
+
 form.onsubmit = event => {
   event.preventDefault();
   const values = new FormData(form);
@@ -155,11 +174,13 @@ form.onsubmit = event => {
   $('setup').hidden = true;
   $('feel').hidden = false;
   const quick = event.submitter?.id === 'quick-start';
-  const newMatch = quick || !player || finished;
+  match = matches.get(values.get('matchId'));
+  const newMatch = quick || !player || finished || playerMatchId !== match.id;
   if (newMatch) {
     [checkpoint,strikes,boost,finished] = [-1,0,0,false];
     $('feed').replaceChildren();
     $('adaptive').textContent = '';
+    playerMatchId = match.id;
     haptics.reset();
     $('pulse-label').textContent = 'Waiting for a moment';
     player = new Player(match.events,onBall,running => {

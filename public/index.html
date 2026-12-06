@@ -13,16 +13,20 @@
 </head>
 <body>
 <main class="phone" id="phone">
-  <header class="top"><div class="brand"><img src="/icons/pulse.svg" alt="" width="34" height="34"> Pocket Pulse</div><span class="tag"><i></i> SIMULATED MATCH</span></header>
+  <header class="top"><div class="brand"><img src="/icons/pulse.svg" alt="" width="34" height="34"> Pocket Pulse</div><span class="tag"><i></i> HISTORICAL REPLAY</span></header>
   <section id="setup" class="screen">
     <div class="intro">
-      <div class="hero-copy"><span class="eyebrow">T20 REPLAY · HARBOUR OVAL</span><h1>Feel the<br><em>match.</em></h1><p>Feel the big balls. Catch up when you can look again.</p></div>
+      <div class="hero-copy"><span class="eyebrow" id="hero-match">IPL 2026 · MATCH 54</span><h1>Feel the<br><em>match.</em></h1><p>Feel the big balls. Catch up when you can look again.</p></div>
       <svg class="hero-mark" viewBox="0 0 220 220" aria-hidden="true">
         <circle cx="121" cy="110" r="96"/><circle cx="121" cy="110" r="75"/><circle cx="121" cy="110" r="54"/>
         <path d="M0 112h74l16-33 18 62 18-44 14 15h80"/><circle cx="121" cy="110" r="36"/>
       </svg>
     </div>
     <form id="setup-form">
+      <label class="match-picker"><span>Choose a replay</span><select id="match-pick" name="matchId" disabled>
+        <option value="54">Match 54 · RCB vs MI</option><option value="20">Match 20 · MI vs RCB</option>
+      </select></label>
+      <p id="match-meta" class="match-meta"></p>
       <fieldset><legend>Pick your side</legend><div class="teams" id="teams"></div></fieldset>
       <fieldset><legend>Buzz intensity</legend><div class="segments">
         <label><input type="radio" name="intensity" value="chill"><span>Chill</span></label>
@@ -33,11 +37,12 @@
       <p id="load-status" role="status"></p>
       <button class="primary" id="start" disabled>Start match <span aria-hidden="true">→</span></button>
       <div class="setup-actions"><button class="quiet" id="quick-start" value="finish" disabled>Try the final over <span aria-hidden="true">→</span></button><button class="quiet" type="button" id="setup-legend">Haptic legend</button></div>
+      <p class="match-meta">Ball-by-ball data by <a href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet</a></p>
       <button type="button" class="quiet wide" id="retry" hidden>Retry match download</button>
     </form>
   </section>
   <section id="feel" class="screen" hidden>
-    <div class="mode"><span class="eyebrow">FEEL MODE</span><span id="support" class="tag"></span><button class="quiet settings" id="settings" aria-label="Match settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--bg)"/><circle cx="15" cy="17" r="2.5" fill="var(--bg)"/></svg></button></div>
+    <div class="mode"><span class="eyebrow" id="feel-match">IPL 2026 · MATCH 54</span><span id="support" class="tag"></span><button class="quiet settings" id="settings" aria-label="Match settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--bg)"/><circle cx="15" cy="17" r="2.5" fill="var(--bg)"/></svg></button></div>
     <section class="score" aria-label="Match scoreboard"><div><span id="score-team" class="eyebrow"></span><strong id="score"></strong></div><div class="score-meta" id="state"></div></section>
     <div class="ball-strip"><span class="eyebrow">LAST SIX</span><div class="balls" id="balls" aria-label="Last six deliveries"></div></div>
     <div class="pulse-area">

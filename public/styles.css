@@ -208,3 +208,7 @@ dialog::backdrop { background: #000b; }
 .story-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .story-detail meter { width: 50px; height: 10px; }
 .story-detail meter::-webkit-meter-optimum-value { background: var(--accent); }
+.match-picker { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: .85rem; font-weight: 750; }
+.match-picker select { min-height: 44px; max-width: 60%; border-radius: 10px; padding: 0 7px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.match-meta { margin: 5px 0 11px; font-size: .75rem; }
+.match-meta a { color: var(--bright); }

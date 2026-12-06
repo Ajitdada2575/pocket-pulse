@@ -7,8 +7,11 @@ import {significance} from './scoring.js';
 import {selectMoments} from './narration-fallback.js';
 import {aiEnabled,narrate} from './ai.js';
 
-const match = JSON.parse(readFileSync(new URL('../data/match.json',import.meta.url)));
-match.events.forEach((event,index) => {event.significance = significance(event,match.events[index-1]);});
+const matches = new Map(['match.json','match-20.json'].map(file => {
+  const match = JSON.parse(readFileSync(new URL('../data/'+file,import.meta.url)));
+  match.events.forEach((event,index) => {event.significance = significance(event,match.events[index-1]);});
+  return [match.id,match];
+}));
 const app = express();
 const cache = new Map();
 app.disable('x-powered-by');
@@ -21,19 +24,21 @@ app.use((request,response,next) => {
 });
 app.get('/health',(_req,res) => res.json({ok:true}));
 app.get('/api/config',(_req,res) => res.json({aiEnabled:aiEnabled()}));
-app.get(['/api/match','/data/match.json'],(_req,res) => res.json(match));
+app.get(['/api/match','/data/match.json'],(_req,res) => res.json(matches.get('54')));
+app.get('/data/match-20.json',(_req,res) => res.json(matches.get('20')));
 app.get('/narration-fallback.js',(_req,res) => res.sendFile(fileURLToPath(new URL('./narration-fallback.js',import.meta.url))));
 const limiter = rateLimit({windowMs:60000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,
   message:{error:'Too many catch-ups. Try again in a minute.'}});
 app.post('/api/catchup',limiter,express.json({limit:'4kb'}),async (req,res,next) => {
   try {
-    const {fromBallIndex:from,toBallIndex:to,minutes,favoriteTeam,hinglish=false,direct=false} = req.body ?? {};
-    const team = match.teams.find(entry => entry.id === favoriteTeam);
+    const {fromBallIndex:from,toBallIndex:to,minutes,favoriteTeam,hinglish=false,direct=false,matchId='54'} = req.body ?? {};
+    const match = matches.get(matchId);
+    const team = match?.teams.find(entry => entry.id === favoriteTeam);
     if (!team || !Number.isInteger(from) || !Number.isInteger(to) || from < -1 || to < from ||
         to >= match.events.length || typeof minutes !== 'number' || !Number.isFinite(minutes) ||
         minutes < 1 || minutes > 20 || typeof hinglish !== 'boolean' || typeof direct !== 'boolean' ||
         (direct && to !== from + 1)) return res.status(400).json({error:'Invalid catch-up range or settings.'});
-    const key = JSON.stringify([from,to,minutes,team.id,hinglish,direct]);
+    const key = JSON.stringify([matchId,from,to,minutes,team.id,hinglish,direct]);
     const events = selectMoments(match.events,from,to,minutes,direct);
     let entry = cache.get(key);
     if (!entry || entry.expires < Date.now()) {
